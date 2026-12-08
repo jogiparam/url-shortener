@@ -37,6 +37,27 @@ curl -X POST http://localhost:8080/api/urls \
 
 Only `http://` and `https://` URLs are accepted; anything else returns `400`.
 
+### Custom code and expiry
+
+```bash
+curl -X POST http://localhost:8080/api/urls \
+  -H 'Content-Type: application/json' \
+  -d '{"url": "https://www.example.com/some/very/long/path", "customCode": "my-link", "expiresInDays": 30}'
+```
+
+- `customCode` (optional): 3–30 characters of letters, digits, `-` or `_`.
+  Taken codes return `409`, invalid ones `400`.
+- `expiresInDays` (optional): the link stops redirecting after that many
+  days; expired links return `404`. Non-positive values return `400`.
+
+### Delete a short link
+
+```bash
+curl -X DELETE http://localhost:8080/api/urls/aB3x9Qz
+```
+
+Returns `204 No Content`; unknown codes return `404`.
+
 ### Visit a short link
 
 ```bash
@@ -57,9 +78,12 @@ curl http://localhost:8080/api/urls/aB3x9Qz/stats
   "code": "aB3x9Qz",
   "originalUrl": "https://www.example.com/some/very/long/path?with=params",
   "clickCount": 3,
-  "createdAt": "2026-12-08T03:00:00Z"
+  "createdAt": "2026-12-08T03:00:00Z",
+  "expiresAt": null
 }
 ```
+
+`expiresAt` is `null` for links that never expire.
 
 ## Run locally
 
