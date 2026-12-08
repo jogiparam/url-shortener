@@ -84,7 +84,7 @@ The app listens on port `8080` and connects to Postgres at
 |-----------|----------------------------------------------------|
 | `DB_URL`  | `jdbc:postgresql://localhost:5432/urlshortener`     |
 | `DB_USER` | `shortener`                                        |
-| `DB_PASS` | `shortener` (must match `POSTGRES_PASSWORD` in `.env`)        |
+| `DB_PASS` | *(none — must be set, matching `POSTGRES_PASSWORD` in `.env`)* |
 | `APP_BASE_URL` | `http://localhost:8080`                       |
 
 ## Test
