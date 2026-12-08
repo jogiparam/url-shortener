@@ -66,12 +66,15 @@ curl http://localhost:8080/api/urls/aB3x9Qz/stats
 Prerequisites: a JDK 21 (e.g. Amazon Corretto 21) and Docker for Postgres.
 
 ```bash
-# 1. Start PostgreSQL
+# 1. Copy the example env file and set a local Postgres password
+cp .env.example .env
+
+# 2. Start PostgreSQL
 docker compose up -d
 
-# 2. Run the app (uses JAVA_HOME if set, otherwise the JDK on PATH)
+# 3. Run the app (uses JAVA_HOME if set, otherwise the JDK on PATH)
 export JAVA_HOME=/path/to/jdk-21
-./mvnw spring-boot:run
+DB_PASS=$(grep POSTGRES_PASSWORD .env | cut -d= -f2) ./mvnw spring-boot:run
 ```
 
 The app listens on port `8080` and connects to Postgres at
@@ -81,7 +84,7 @@ The app listens on port `8080` and connects to Postgres at
 |-----------|----------------------------------------------------|
 | `DB_URL`  | `jdbc:postgresql://localhost:5432/urlshortener`     |
 | `DB_USER` | `shortener`                                        |
-| `DB_PASS` | `shortener`                                        |
+| `DB_PASS` | `shortener` (must match `POSTGRES_PASSWORD` in `.env`)        |
 | `APP_BASE_URL` | `http://localhost:8080`                       |
 
 ## Test
