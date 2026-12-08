@@ -1,0 +1,54 @@
+package com.paramjogi.urlshortener;
+
+import java.net.URI;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+public class UrlController {
+
+    private final UrlShortenerService service;
+    private final String baseUrl;
+
+    public UrlController(UrlShortenerService service,
+                         @Value("${app.base-url:http://localhost:8080}") String baseUrl) {
+        this.service = service;
+        this.baseUrl = baseUrl.endsWith("/")
+                ? baseUrl.substring(0, baseUrl.length() - 1)
+                : baseUrl;
+    }
+
+    /** Shorten a URL. Body: {"url": "https://..."} — returns 201 with the short link. */
+    @PostMapping("/api/urls")
+    public ResponseEntity<ShortenResponse> shorten(@RequestBody ShortenRequest request) {
+        UrlMapping mapping = service.shorten(request.url());
+        ShortenResponse response = new ShortenResponse(
+                mapping.getCode(), baseUrl + "/" + mapping.getCode(), mapping.getOriginalUrl());
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    /** Redirect a short code to its original URL (302) and count the click. */
+    @GetMapping("/{code}")
+    public ResponseEntity<Void> redirect(@PathVariable String code) {
+        UrlMapping mapping = service.resolve(code);
+        HttpHeaders headers = new HttpHeaders();
+        headers.setLocation(URI.create(mapping.getOriginalUrl()));
+        return new ResponseEntity<>(headers, HttpStatus.FOUND);
+    }
+
+    /** Stats for a code: original URL, click count, creation time. */
+    @GetMapping("/api/urls/{code}/stats")
+    public UrlStatsResponse stats(@PathVariable String code) {
+        UrlMapping mapping = service.getStats(code);
+        return new UrlStatsResponse(
+                mapping.getCode(), mapping.getOriginalUrl(),
+                mapping.getClickCount(), mapping.getCreatedAt());
+    }
+}
