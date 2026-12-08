@@ -85,6 +85,32 @@ class UrlShortenerServiceTest {
     }
 
     @Test
+    void resolveThrowsForExpiredLink() {
+        UrlMapping mapping = repository.save(new UrlMapping("expired1",
+                "https://www.example.com/", java.time.Instant.now().minusSeconds(1)));
+
+        assertThatThrownBy(() -> service.resolve(mapping.getCode()))
+                .isInstanceOf(UrlNotFoundException.class);
+    }
+
+    @Test
+    void resolveWorksBeforeExpiry() {
+        UrlMapping mapping = service.shorten(
+                "https://www.example.com/", null, java.time.Instant.now().plusSeconds(3600));
+
+        UrlMapping resolved = service.resolve(mapping.getCode());
+
+        assertThat(resolved.getClickCount()).isEqualTo(1);
+    }
+
+    @Test
+    void shortenRejectsPastExpiry() {
+        assertThatThrownBy(() -> service.shorten(
+                        "https://www.example.com/", null, java.time.Instant.now().minusSeconds(1)))
+                .isInstanceOf(InvalidUrlException.class);
+    }
+
+    @Test
     void resolveIncrementsClickCount() {
         UrlMapping mapping = service.shorten("https://www.example.com/");
 

@@ -101,6 +101,29 @@ class UrlControllerTest {
     }
 
     @Test
+    void shortenWithExpiryReturnsExpiresAtInStats() throws Exception {
+        String body = mockMvc.perform(post("/api/urls")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"url\": \"https://www.example.com/\", \"expiresInDays\": 30}"))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        String code = objectMapper.readTree(body).get("code").asText();
+
+        mockMvc.perform(get("/api/urls/" + code + "/stats"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.expiresAt").exists());
+    }
+
+    @Test
+    void shortenWithNonPositiveExpiryReturnsBadRequest() throws Exception {
+        mockMvc.perform(post("/api/urls")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"url\": \"https://www.example.com/\", \"expiresInDays\": 0}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").exists());
+    }
+
+    @Test
     void redirectUnknownCodeReturns404() throws Exception {
         mockMvc.perform(get("/unknown1"))
                 .andExpect(status().isNotFound())

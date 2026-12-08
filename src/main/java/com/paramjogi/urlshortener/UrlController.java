@@ -1,6 +1,8 @@
 package com.paramjogi.urlshortener;
 
 import java.net.URI;
+import java.time.Duration;
+import java.time.Instant;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -25,10 +27,16 @@ public class UrlController {
                 : baseUrl;
     }
 
-    /** Shorten a URL. Body: {"url": "https://...", "customCode": "my-link"} — returns 201 with the short link. */
+    /**
+     * Shorten a URL. Body: {"url": "https://...", "customCode": "my-link",
+     * "expiresInDays": 30} — returns 201 with the short link.
+     */
     @PostMapping("/api/urls")
     public ResponseEntity<ShortenResponse> shorten(@RequestBody ShortenRequest request) {
-        UrlMapping mapping = service.shorten(request.url(), request.customCode());
+        Instant expiresAt = request.expiresInDays() == null
+                ? null
+                : Instant.now().plus(Duration.ofDays(request.expiresInDays()));
+        UrlMapping mapping = service.shorten(request.url(), request.customCode(), expiresAt);
         ShortenResponse response = new ShortenResponse(
                 mapping.getCode(), baseUrl + "/" + mapping.getCode(), mapping.getOriginalUrl());
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
@@ -43,12 +51,12 @@ public class UrlController {
         return new ResponseEntity<>(headers, HttpStatus.FOUND);
     }
 
-    /** Stats for a code: original URL, click count, creation time. */
+    /** Stats for a code: original URL, click count, creation and expiry time. */
     @GetMapping("/api/urls/{code}/stats")
     public UrlStatsResponse stats(@PathVariable String code) {
         UrlMapping mapping = service.getStats(code);
         return new UrlStatsResponse(
                 mapping.getCode(), mapping.getOriginalUrl(),
-                mapping.getClickCount(), mapping.getCreatedAt());
+                mapping.getClickCount(), mapping.getCreatedAt(), mapping.getExpiresAt());
     }
 }

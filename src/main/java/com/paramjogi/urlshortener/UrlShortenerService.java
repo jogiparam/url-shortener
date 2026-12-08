@@ -2,6 +2,7 @@ package com.paramjogi.urlshortener;
 
 import java.net.URI;
 import java.security.SecureRandom;
+import java.time.Instant;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,7 +28,7 @@ public class UrlShortenerService {
     /** Validates the URL, mints a unique code, and persists the mapping. */
     @Transactional
     public UrlMapping shorten(String url) {
-        return shorten(url, null);
+        return shorten(url, null, null);
     }
 
     /**
@@ -36,18 +37,34 @@ public class UrlShortenerService {
      */
     @Transactional
     public UrlMapping shorten(String url, String customCode) {
+        return shorten(url, customCode, null);
+    }
+
+    /**
+     * Validates the URL and persists the mapping, expiring at {@code expiresAt}
+     * when one is given. A custom code is used when provided, otherwise a
+     * generated code.
+     */
+    @Transactional
+    public UrlMapping shorten(String url, String customCode, Instant expiresAt) {
         String normalized = validate(url);
+        if (expiresAt != null && !expiresAt.isAfter(Instant.now())) {
+            throw new InvalidUrlException("Expiry must be in the future");
+        }
         String code = customCode == null || customCode.isBlank()
                 ? generateUniqueCode()
                 : claimCustomCode(customCode);
-        return repository.save(new UrlMapping(code, normalized));
+        return repository.save(new UrlMapping(code, normalized, expiresAt));
     }
 
-    /** Finds a mapping by code and increments its click count. */
+    /** Finds a mapping by code and increments its click count. Expired links behave as not found. */
     @Transactional
     public UrlMapping resolve(String code) {
         UrlMapping mapping = repository.findByCode(code)
                 .orElseThrow(() -> new UrlNotFoundException(code));
+        if (mapping.isExpired()) {
+            throw new UrlNotFoundException(code);
+        }
         mapping.incrementClicks();
         return repository.save(mapping);
     }

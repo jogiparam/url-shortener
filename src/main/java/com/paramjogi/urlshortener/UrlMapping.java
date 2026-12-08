@@ -29,13 +29,22 @@ public class UrlMapping {
     @Column(nullable = false)
     private Instant createdAt = Instant.now();
 
+    /** When set, the link stops redirecting after this time. Null = never expires. */
+    @Column
+    private Instant expiresAt;
+
     protected UrlMapping() {
         // JPA only
     }
 
     public UrlMapping(String code, String originalUrl) {
+        this(code, originalUrl, null);
+    }
+
+    public UrlMapping(String code, String originalUrl, Instant expiresAt) {
         this.code = code;
         this.originalUrl = originalUrl;
+        this.expiresAt = expiresAt;
     }
 
     public Long getId() {
@@ -56,6 +65,14 @@ public class UrlMapping {
 
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    public Instant getExpiresAt() {
+        return expiresAt;
+    }
+
+    public boolean isExpired() {
+        return expiresAt != null && Instant.now().isAfter(expiresAt);
     }
 
     public void incrementClicks() {
