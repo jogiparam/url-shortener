@@ -1,0 +1,84 @@
+package com.paramjogi.urlshortener;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.context.annotation.Import;
+
+@DataJpaTest
+@Import(UrlShortenerService.class)
+class UrlShortenerServiceTest {
+
+    @Autowired
+    private UrlShortenerService service;
+
+    @Autowired
+    private UrlMappingRepository repository;
+
+    @Test
+    void shortenPersistsMappingWithSevenCharCode() {
+        UrlMapping mapping = service.shorten("https://www.example.com/a/very/long/url");
+
+        assertThat(mapping.getCode()).hasSize(7).matches("[a-zA-Z0-9]+");
+        assertThat(mapping.getOriginalUrl()).isEqualTo("https://www.example.com/a/very/long/url");
+        assertThat(mapping.getClickCount()).isZero();
+        assertThat(mapping.getCreatedAt()).isNotNull();
+        assertThat(repository.findByCode(mapping.getCode())).isPresent();
+    }
+
+    @Test
+    void shortenGeneratesUniqueCodesForSameUrl() {
+        UrlMapping first = service.shorten("https://www.example.com/");
+        UrlMapping second = service.shorten("https://www.example.com/");
+
+        assertThat(second.getCode()).isNotEqualTo(first.getCode());
+    }
+
+    @Test
+    void shortenRejectsNonHttpUrls() {
+        assertThatThrownBy(() -> service.shorten("ftp://example.com/file"))
+                .isInstanceOf(InvalidUrlException.class);
+    }
+
+    @Test
+    void shortenRejectsMalformedAndBlankUrls() {
+        assertThatThrownBy(() -> service.shorten("not a url"))
+                .isInstanceOf(InvalidUrlException.class);
+        assertThatThrownBy(() -> service.shorten("https://"))
+                .isInstanceOf(InvalidUrlException.class);
+        assertThatThrownBy(() -> service.shorten("  "))
+                .isInstanceOf(InvalidUrlException.class);
+        assertThatThrownBy(() -> service.shorten(null))
+                .isInstanceOf(InvalidUrlException.class);
+    }
+
+    @Test
+    void resolveIncrementsClickCount() {
+        UrlMapping mapping = service.shorten("https://www.example.com/");
+
+        service.resolve(mapping.getCode());
+        service.resolve(mapping.getCode());
+
+        assertThat(service.getStats(mapping.getCode()).getClickCount()).isEqualTo(2);
+    }
+
+    @Test
+    void resolveThrowsForUnknownCode() {
+        assertThatThrownBy(() -> service.resolve("nope123"))
+                .isInstanceOf(UrlNotFoundException.class);
+    }
+
+    @Test
+    void getStatsDoesNotIncrementClicks() {
+        UrlMapping mapping = service.shorten("https://www.example.com/");
+
+        UrlMapping stats = service.getStats(mapping.getCode());
+
+        assertThat(stats.getOriginalUrl()).isEqualTo("https://www.example.com/");
+        assertThat(stats.getClickCount()).isZero();
+        assertThat(stats.getCreatedAt()).isNotNull();
+    }
+}
