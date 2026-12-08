@@ -1,0 +1,102 @@
+# url-shortener
+
+A small URL shortener backend built with **Java 21 + Spring Boot 4** — a
+learning project for backend fundamentals: REST APIs, JPA persistence,
+validation, and testing.
+
+Shorten a long URL into a short code, redirect to the original on visit, and
+track click counts.
+
+## Stack
+
+- Java 21, Spring Boot 4.0.0
+- Spring Web MVC, Spring Data JPA
+- PostgreSQL (runtime, via Docker Compose)
+- H2 in-memory (tests)
+- Maven wrapper — no system Maven or JDK install needed beyond `JAVA_HOME`
+
+## API
+
+Base URL: `http://localhost:8080`
+
+### Shorten a URL
+
+```bash
+curl -X POST http://localhost:8080/api/urls \
+  -H 'Content-Type: application/json' \
+  -d '{"url": "https://www.example.com/some/very/long/path?with=params"}'
+```
+
+```json
+{
+  "code": "aB3x9Qz",
+  "shortUrl": "http://localhost:8080/aB3x9Qz",
+  "originalUrl": "https://www.example.com/some/very/long/path?with=params"
+}
+```
+
+Only `http://` and `https://` URLs are accepted; anything else returns `400`.
+
+### Visit a short link
+
+```bash
+curl -i http://localhost:8080/aB3x9Qz
+```
+
+Returns `302 Found` with a `Location` header pointing at the original URL,
+and increments the click count. Unknown codes return `404`.
+
+### Stats for a code
+
+```bash
+curl http://localhost:8080/api/urls/aB3x9Qz/stats
+```
+
+```json
+{
+  "code": "aB3x9Qz",
+  "originalUrl": "https://www.example.com/some/very/long/path?with=params",
+  "clickCount": 3,
+  "createdAt": "2026-12-08T03:00:00Z"
+}
+```
+
+## Run locally
+
+Prerequisites: a JDK 21 (e.g. Amazon Corretto 21) and Docker for Postgres.
+
+```bash
+# 1. Start PostgreSQL
+docker compose up -d
+
+# 2. Run the app (uses JAVA_HOME if set, otherwise the JDK on PATH)
+export JAVA_HOME=/path/to/jdk-21
+./mvnw spring-boot:run
+```
+
+The app listens on port `8080` and connects to Postgres at
+`localhost:5432/urlshortener` by default. Override with environment variables:
+
+| Variable  | Default                                            |
+|-----------|----------------------------------------------------|
+| `DB_URL`  | `jdbc:postgresql://localhost:5432/urlshortener`     |
+| `DB_USER` | `shortener`                                        |
+| `DB_PASS` | `shortener`                                        |
+| `APP_BASE_URL` | `http://localhost:8080`                       |
+
+## Test
+
+Tests run against an in-memory H2 database — no Postgres needed.
+
+```bash
+./mvnw test
+```
+
+## How it works
+
+- Short codes are random 7-character base62 strings (`a-zA-Z0-9`), generated
+  with `SecureRandom`. On a collision the service retries with a fresh code
+  (up to 10 attempts) before giving up.
+- Every redirect increments the click count for that code.
+- URLs are validated before storing: they must parse as a URI with an
+  `http` or `https` scheme and a host.
