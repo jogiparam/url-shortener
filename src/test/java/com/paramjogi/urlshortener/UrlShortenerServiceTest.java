@@ -30,6 +30,35 @@ class UrlShortenerServiceTest {
     }
 
     @Test
+    void shortenUsesRequestedCustomCode() {
+        UrlMapping mapping = service.shorten("https://www.example.com/", "my-link");
+
+        assertThat(mapping.getCode()).isEqualTo("my-link");
+        assertThat(repository.findByCode("my-link")).isPresent();
+    }
+
+    @Test
+    void shortenRejectsTakenCustomCode() {
+        service.shorten("https://www.example.com/one", "taken");
+
+        assertThatThrownBy(() -> service.shorten("https://www.example.com/two", "taken"))
+                .isInstanceOf(CodeAlreadyTakenException.class);
+    }
+
+    @Test
+    void shortenRejectsInvalidCustomCodes() {
+        assertThatThrownBy(() -> service.shorten("https://www.example.com/", "ab"))
+                .isInstanceOf(InvalidCodeException.class);
+        assertThatThrownBy(() -> service.shorten("https://www.example.com/", "has space"))
+                .isInstanceOf(InvalidCodeException.class);
+        assertThatThrownBy(() -> service.shorten("https://www.example.com/", "bad/code"))
+                .isInstanceOf(InvalidCodeException.class);
+        assertThatThrownBy(
+                        () -> service.shorten("https://www.example.com/", "a".repeat(31)))
+                .isInstanceOf(InvalidCodeException.class);
+    }
+
+    @Test
     void shortenGeneratesUniqueCodesForSameUrl() {
         UrlMapping first = service.shorten("https://www.example.com/");
         UrlMapping second = service.shorten("https://www.example.com/");

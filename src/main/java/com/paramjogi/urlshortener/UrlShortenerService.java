@@ -13,6 +13,9 @@ public class UrlShortenerService {
             "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
     private static final int CODE_LENGTH = 7;
     private static final int MAX_ATTEMPTS = 10;
+    /** Custom codes: 3-30 chars of letters, digits, '-' or '_'. */
+    private static final java.util.regex.Pattern CUSTOM_CODE_PATTERN =
+            java.util.regex.Pattern.compile("[a-zA-Z0-9_-]{3,30}");
 
     private final UrlMappingRepository repository;
     private final SecureRandom random = new SecureRandom();
@@ -24,8 +27,20 @@ public class UrlShortenerService {
     /** Validates the URL, mints a unique code, and persists the mapping. */
     @Transactional
     public UrlMapping shorten(String url) {
+        return shorten(url, null);
+    }
+
+    /**
+     * Validates the URL and persists the mapping under the requested custom
+     * code when one is given, otherwise a generated code.
+     */
+    @Transactional
+    public UrlMapping shorten(String url, String customCode) {
         String normalized = validate(url);
-        return repository.save(new UrlMapping(generateUniqueCode(), normalized));
+        String code = customCode == null || customCode.isBlank()
+                ? generateUniqueCode()
+                : claimCustomCode(customCode);
+        return repository.save(new UrlMapping(code, normalized));
     }
 
     /** Finds a mapping by code and increments its click count. */
@@ -42,6 +57,19 @@ public class UrlShortenerService {
     public UrlMapping getStats(String code) {
         return repository.findByCode(code)
                 .orElseThrow(() -> new UrlNotFoundException(code));
+    }
+
+    /** Validates a requested custom code and claims it, or throws. */
+    private String claimCustomCode(String customCode) {
+        String code = customCode.trim();
+        if (!CUSTOM_CODE_PATTERN.matcher(code).matches()) {
+            throw new InvalidCodeException(
+                    "Custom code must be 3-30 characters of letters, digits, '-' or '_'");
+        }
+        if (repository.existsByCode(code)) {
+            throw new CodeAlreadyTakenException(code);
+        }
+        return code;
     }
 
     private String generateUniqueCode() {

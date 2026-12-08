@@ -40,6 +40,40 @@ class UrlControllerTest {
     }
 
     @Test
+    void shortenWithCustomCodeUsesIt() throws Exception {
+        mockMvc.perform(post("/api/urls")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"url\": \"https://www.example.com/\", \"customCode\": \"my-link\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.code").value("my-link"))
+                .andExpect(jsonPath("$.shortUrl").value("http://localhost:8080/my-link"));
+    }
+
+    @Test
+    void shortenWithTakenCustomCodeReturnsConflict() throws Exception {
+        String body = "{\"url\": \"https://www.example.com/\", \"customCode\": \"taken\"}";
+        mockMvc.perform(post("/api/urls")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(post("/api/urls")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error").exists());
+    }
+
+    @Test
+    void shortenWithInvalidCustomCodeReturnsBadRequest() throws Exception {
+        mockMvc.perform(post("/api/urls")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"url\": \"https://www.example.com/\", \"customCode\": \"no spaces\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").exists());
+    }
+
+    @Test
     void shortenRejectsInvalidUrl() throws Exception {
         mockMvc.perform(post("/api/urls")
                         .contentType(MediaType.APPLICATION_JSON)

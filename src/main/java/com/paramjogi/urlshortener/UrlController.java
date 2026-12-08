@@ -25,10 +25,10 @@ public class UrlController {
                 : baseUrl;
     }
 
-    /** Shorten a URL. Body: {"url": "https://..."} — returns 201 with the short link. */
+    /** Shorten a URL. Body: {"url": "https://...", "customCode": "my-link"} — returns 201 with the short link. */
     @PostMapping("/api/urls")
     public ResponseEntity<ShortenResponse> shorten(@RequestBody ShortenRequest request) {
-        UrlMapping mapping = service.shorten(request.url());
+        UrlMapping mapping = service.shorten(request.url(), request.customCode());
         ShortenResponse response = new ShortenResponse(
                 mapping.getCode(), baseUrl + "/" + mapping.getCode(), mapping.getOriginalUrl());
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
