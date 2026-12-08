@@ -76,6 +76,14 @@ public class UrlShortenerService {
                 .orElseThrow(() -> new UrlNotFoundException(code));
     }
 
+    /** Deletes a mapping by code. */
+    @Transactional
+    public void delete(String code) {
+        UrlMapping mapping = repository.findByCode(code)
+                .orElseThrow(() -> new UrlNotFoundException(code));
+        repository.delete(mapping);
+    }
+
     /** Validates a requested custom code and claims it, or throws. */
     private String claimCustomCode(String customCode) {
         String code = customCode.trim();

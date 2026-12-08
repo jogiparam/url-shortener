@@ -1,6 +1,7 @@
 package com.paramjogi.urlshortener;
 
 import static org.hamcrest.Matchers.matchesPattern;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -121,6 +122,30 @@ class UrlControllerTest {
                         .content("{\"url\": \"https://www.example.com/\", \"expiresInDays\": 0}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error").exists());
+    }
+
+    @Test
+    void deleteRemovesLink() throws Exception {
+        String body = mockMvc.perform(post("/api/urls")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"url\": \"https://www.example.com/\"}"))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        String code = objectMapper.readTree(body).get("code").asText();
+
+        mockMvc.perform(delete("/api/urls/" + code))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/urls/" + code + "/stats"))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/" + code))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void deleteUnknownCodeReturns404() throws Exception {
+        mockMvc.perform(delete("/api/urls/unknown1"))
+                .andExpect(status().isNotFound());
     }
 
     @Test
