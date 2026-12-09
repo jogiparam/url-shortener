@@ -1,5 +1,6 @@
 package com.paramjogi.urlshortener;
 
+import java.time.Instant;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -13,4 +14,7 @@ public interface UrlMappingRepository extends JpaRepository<UrlMapping, Long> {
 
     /** Newest links first; id breaks ties when two links share a createdAt. */
     Page<UrlMapping> findAllByOrderByCreatedAtDescIdDesc(Pageable pageable);
+
+    /** Removes links that expired before the given time; returns how many were removed. */
+    long deleteByExpiresAtBefore(Instant instant);
 }

@@ -98,6 +98,12 @@ public class UrlShortenerService {
         repository.delete(mapping);
     }
 
+    /** Deletes every link whose expiry has passed; returns how many were removed. */
+    @Transactional
+    public long deleteExpired() {
+        return repository.deleteByExpiresAtBefore(Instant.now());
+    }
+
     /** Validates a requested custom code and claims it, or throws. */
     private String claimCustomCode(String customCode) {
         String code = customCode.trim();

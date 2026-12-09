@@ -158,4 +158,27 @@ class UrlShortenerServiceTest {
 
         assertThat(stats.getLastClickedAt()).isNull();
     }
+
+    @Test
+    void deleteExpiredRemovesOnlyExpiredLinks() {
+        repository.save(new UrlMapping("gone123",
+                "https://www.example.com/gone", java.time.Instant.now().minusSeconds(1)));
+        UrlMapping live = service.shorten(
+                "https://www.example.com/live", null, java.time.Instant.now().plusSeconds(3600));
+        UrlMapping permanent = service.shorten("https://www.example.com/forever");
+
+        long removed = service.deleteExpired();
+
+        assertThat(removed).isEqualTo(1);
+        assertThat(repository.findByCode("gone123")).isEmpty();
+        assertThat(repository.findByCode(live.getCode())).isPresent();
+        assertThat(repository.findByCode(permanent.getCode())).isPresent();
+    }
+
+    @Test
+    void deleteExpiredRemovesNothingWhenNoLinksExpired() {
+        service.shorten("https://www.example.com/");
+
+        assertThat(service.deleteExpired()).isZero();
+    }
 }
