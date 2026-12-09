@@ -79,11 +79,32 @@ curl http://localhost:8080/api/urls/aB3x9Qz/stats
   "originalUrl": "https://www.example.com/some/very/long/path?with=params",
   "clickCount": 3,
   "createdAt": "2026-12-08T03:00:00Z",
+  "lastClickedAt": "2026-12-09T10:30:00Z",
   "expiresAt": null
 }
 ```
 
-`expiresAt` is `null` for links that never expire.
+`expiresAt` is `null` for links that never expire, and `lastClickedAt` is
+`null` until the first visit.
+
+### List short links
+
+```bash
+curl "http://localhost:8080/api/urls?page=0&size=20"
+```
+
+Returns the newest links first, paginated (`page` is 0-based, `size`
+defaults to 20 and caps at 100; invalid values return `400`):
+
+```json
+{
+  "links": [ { "code": "aB3x9Qz", "...": "..." } ],
+  "page": 0,
+  "size": 20,
+  "totalElements": 1,
+  "totalPages": 1
+}
+```
 
 ## Run locally
 
@@ -127,3 +148,5 @@ Tests run against an in-memory H2 database — no Postgres needed.
 - Every redirect increments the click count for that code.
 - URLs are validated before storing: they must parse as a URI with an
   `http` or `https` scheme and a host.
+- Expired links stop redirecting (404) and are deleted by a scheduled job
+  that runs at 3 AM every night, so the table does not grow forever.
