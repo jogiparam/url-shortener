@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -56,10 +57,19 @@ public class UrlController {
     /** Stats for a code: original URL, click count, creation and expiry time. */
     @GetMapping("/api/urls/{code}/stats")
     public UrlStatsResponse stats(@PathVariable String code) {
-        UrlMapping mapping = service.getStats(code);
-        return new UrlStatsResponse(
-                mapping.getCode(), mapping.getOriginalUrl(),
-                mapping.getClickCount(), mapping.getCreatedAt(), mapping.getExpiresAt());
+        return UrlStatsResponse.from(service.getStats(code));
+    }
+
+    /** Lists stored links, newest first. Query params: ?page=0&size=20 (size max 100). */
+    @GetMapping("/api/urls")
+    public UrlListResponse list(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        org.springframework.data.domain.Page<UrlMapping> result = service.list(page, size);
+        return new UrlListResponse(
+                result.map(UrlStatsResponse::from).getContent(),
+                result.getNumber(), result.getSize(),
+                result.getTotalElements(), result.getTotalPages());
     }
 
     /** Delete a short link. Returns 204; unknown codes return 404. */

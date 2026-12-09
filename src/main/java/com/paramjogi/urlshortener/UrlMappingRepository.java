@@ -1,6 +1,8 @@
 package com.paramjogi.urlshortener;
 
 import java.util.Optional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface UrlMappingRepository extends JpaRepository<UrlMapping, Long> {
@@ -8,4 +10,7 @@ public interface UrlMappingRepository extends JpaRepository<UrlMapping, Long> {
     Optional<UrlMapping> findByCode(String code);
 
     boolean existsByCode(String code);
+
+    /** Newest links first; id breaks ties when two links share a createdAt. */
+    Page<UrlMapping> findAllByOrderByCreatedAtDescIdDesc(Pageable pageable);
 }

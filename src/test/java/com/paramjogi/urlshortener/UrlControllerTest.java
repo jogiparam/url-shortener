@@ -149,6 +149,53 @@ class UrlControllerTest {
     }
 
     @Test
+    void listReturnsLinksNewestFirst() throws Exception {
+        mockMvc.perform(post("/api/urls")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"url\": \"https://www.example.com/first\", \"customCode\": \"first-link\"}"))
+                .andExpect(status().isCreated());
+        mockMvc.perform(post("/api/urls")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"url\": \"https://www.example.com/second\", \"customCode\": \"second-link\"}"))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(get("/api/urls"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.links[0].code").value("second-link"))
+                .andExpect(jsonPath("$.links[1].code").value("first-link"))
+                .andExpect(jsonPath("$.totalElements").value(2))
+                .andExpect(jsonPath("$.page").value(0));
+    }
+
+    @Test
+    void listHonorsPageSize() throws Exception {
+        mockMvc.perform(post("/api/urls")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"url\": \"https://www.example.com/one\", \"customCode\": \"link-one\"}"))
+                .andExpect(status().isCreated());
+        mockMvc.perform(post("/api/urls")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"url\": \"https://www.example.com/two\", \"customCode\": \"link-two\"}"))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(get("/api/urls?page=0&size=1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.links.length()").value(1))
+                .andExpect(jsonPath("$.totalPages").value(2));
+    }
+
+    @Test
+    void listRejectsInvalidPagination() throws Exception {
+        mockMvc.perform(get("/api/urls?page=-1"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").exists());
+        mockMvc.perform(get("/api/urls?size=0"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/urls?size=101"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void redirectUnknownCodeReturns404() throws Exception {
         mockMvc.perform(get("/unknown1"))
                 .andExpect(status().isNotFound())

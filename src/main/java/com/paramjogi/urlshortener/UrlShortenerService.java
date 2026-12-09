@@ -3,6 +3,8 @@ package com.paramjogi.urlshortener;
 import java.net.URI;
 import java.security.SecureRandom;
 import java.time.Instant;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -74,6 +76,18 @@ public class UrlShortenerService {
     public UrlMapping getStats(String code) {
         return repository.findByCode(code)
                 .orElseThrow(() -> new UrlNotFoundException(code));
+    }
+
+    /** Lists stored links, newest first. Page is 0-based; size is capped at 100. */
+    @Transactional(readOnly = true)
+    public Page<UrlMapping> list(int page, int size) {
+        if (page < 0) {
+            throw new IllegalArgumentException("Page must be 0 or greater");
+        }
+        if (size < 1 || size > 100) {
+            throw new IllegalArgumentException("Size must be between 1 and 100");
+        }
+        return repository.findAllByOrderByCreatedAtDescIdDesc(PageRequest.of(page, size));
     }
 
     /** Deletes a mapping by code. */

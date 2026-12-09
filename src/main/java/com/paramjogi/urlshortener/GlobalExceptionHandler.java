@@ -33,4 +33,10 @@ public class GlobalExceptionHandler {
     public Map<String, String> handleNotFound(UrlNotFoundException e) {
         return Map.of("error", e.getMessage());
     }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public Map<String, String> handleBadArgument(IllegalArgumentException e) {
+        return Map.of("error", e.getMessage());
+    }
 }
