@@ -136,4 +136,26 @@ class UrlShortenerServiceTest {
         assertThat(stats.getClickCount()).isZero();
         assertThat(stats.getCreatedAt()).isNotNull();
     }
+
+    @Test
+    void resolveStampsLastClickedAt() {
+        UrlMapping mapping = service.shorten("https://www.example.com/");
+
+        assertThat(service.getStats(mapping.getCode()).getLastClickedAt()).isNull();
+
+        UrlMapping resolved = service.resolve(mapping.getCode());
+
+        assertThat(resolved.getClickCount()).isEqualTo(1);
+        assertThat(resolved.getLastClickedAt()).isNotNull();
+        assertThat(resolved.getLastClickedAt()).isAfterOrEqualTo(mapping.getCreatedAt());
+    }
+
+    @Test
+    void getStatsDoesNotStampLastClickedAt() {
+        UrlMapping mapping = service.shorten("https://www.example.com/");
+
+        UrlMapping stats = service.getStats(mapping.getCode());
+
+        assertThat(stats.getLastClickedAt()).isNull();
+    }
 }

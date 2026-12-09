@@ -67,7 +67,7 @@ public class UrlShortenerService {
         if (mapping.isExpired()) {
             throw new UrlNotFoundException(code);
         }
-        mapping.incrementClicks();
+        mapping.recordClick();
         return repository.save(mapping);
     }
 

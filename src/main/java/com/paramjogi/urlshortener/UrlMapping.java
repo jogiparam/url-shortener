@@ -29,6 +29,10 @@ public class UrlMapping {
     @Column(nullable = false)
     private Instant createdAt = Instant.now();
 
+    /** Last time the link was visited. Null until the first click. */
+    @Column
+    private Instant lastClickedAt;
+
     /** When set, the link stops redirecting after this time. Null = never expires. */
     @Column
     private Instant expiresAt;
@@ -67,6 +71,10 @@ public class UrlMapping {
         return createdAt;
     }
 
+    public Instant getLastClickedAt() {
+        return lastClickedAt;
+    }
+
     public Instant getExpiresAt() {
         return expiresAt;
     }
@@ -75,7 +83,9 @@ public class UrlMapping {
         return expiresAt != null && Instant.now().isAfter(expiresAt);
     }
 
-    public void incrementClicks() {
+    /** Counts a visit and stamps when it happened. */
+    public void recordClick() {
         clickCount++;
+        lastClickedAt = Instant.now();
     }
 }
