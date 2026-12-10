@@ -4,6 +4,7 @@ import java.net.URI;
 import java.security.SecureRandom;
 import java.time.Instant;
 import java.util.List;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -23,9 +24,19 @@ public class UrlShortenerService {
 
     private final UrlMappingRepository repository;
     private final SecureRandom random = new SecureRandom();
+    /** Host this service answers on, from app.base-url; null when unparseable. */
+    private final String selfHost;
 
-    public UrlShortenerService(UrlMappingRepository repository) {
+    public UrlShortenerService(UrlMappingRepository repository,
+                               @Value("${app.base-url:http://localhost:8080}") String baseUrl) {
         this.repository = repository;
+        String host = null;
+        try {
+            host = URI.create(baseUrl).getHost();
+        } catch (IllegalArgumentException ignored) {
+            // Unparseable base URL: skip the self-link check.
+        }
+        this.selfHost = host;
     }
 
     /** Validates the URL, mints a unique code, and persists the mapping. */
@@ -51,6 +62,7 @@ public class UrlShortenerService {
     @Transactional
     public UrlMapping shorten(String url, String customCode, Instant expiresAt) {
         String normalized = validate(url);
+        rejectSelfUrl(normalized);
         if (expiresAt != null && !expiresAt.isAfter(Instant.now())) {
             throw new InvalidUrlException("Expiry must be in the future");
         }
@@ -113,6 +125,20 @@ public class UrlShortenerService {
     @Transactional
     public long deleteExpired() {
         return repository.deleteByExpiresAtBefore(Instant.now());
+    }
+
+    /**
+     * Rejects URLs that point back at this service — shortening one of our
+     * own short links would redirect in a loop.
+     */
+    private void rejectSelfUrl(String url) {
+        if (selfHost == null) {
+            return;
+        }
+        String host = URI.create(url).getHost();
+        if (host != null && host.equalsIgnoreCase(selfHost)) {
+            throw new InvalidUrlException("Cannot shorten a URL from this service itself");
+        }
     }
 
     /** Validates a requested custom code and claims it, or throws. */

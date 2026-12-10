@@ -84,6 +84,15 @@ class UrlControllerTest {
     }
 
     @Test
+    void shortenRejectsSelfUrl() throws Exception {
+        mockMvc.perform(post("/api/urls")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"url\": \"http://localhost:8080/abc1234\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").exists());
+    }
+
+    @Test
     void redirectReturns302AndCountsClicks() throws Exception {
         String body = mockMvc.perform(post("/api/urls")
                         .contentType(MediaType.APPLICATION_JSON)

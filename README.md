@@ -36,6 +36,8 @@ curl -X POST http://localhost:8080/api/urls \
 ```
 
 Only `http://` and `https://` URLs are accepted; anything else returns `400`.
+URLs pointing at this service itself are also rejected — shortening one of
+our own short links would redirect in a loop.
 
 ### Custom code and expiry
 

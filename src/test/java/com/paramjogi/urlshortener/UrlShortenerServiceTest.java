@@ -113,6 +113,14 @@ class UrlShortenerServiceTest {
     }
 
     @Test
+    void shortenRejectsUrlsPointingAtThisService() {
+        assertThatThrownBy(() -> service.shorten("http://localhost:8080/abc1234"))
+                .isInstanceOf(InvalidUrlException.class);
+        assertThatThrownBy(() -> service.shorten("http://localhost:8080/api/urls"))
+                .isInstanceOf(InvalidUrlException.class);
+    }
+
+    @Test
     void resolveIncrementsClickCount() {
         UrlMapping mapping = service.shorten("https://www.example.com/");
 
