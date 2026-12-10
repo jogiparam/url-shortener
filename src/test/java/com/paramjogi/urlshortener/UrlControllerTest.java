@@ -17,6 +17,10 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional
@@ -24,6 +28,9 @@ class UrlControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+    private UrlMappingRepository repository;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
@@ -242,5 +249,22 @@ class UrlControllerTest {
     void topLinksRejectsOutOfRangeLimit() throws Exception {
         mockMvc.perform(get("/api/urls/top?limit=0")).andExpect(status().isBadRequest());
         mockMvc.perform(get("/api/urls/top?limit=101")).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void purgeExpiredDeletesOnlyExpiredLinks() throws Exception {
+        repository.save(new UrlMapping("gone-link",
+                "https://www.example.com/gone", Instant.now().minusSeconds(3600)));
+        mockMvc.perform(post("/api/urls")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"url\": \"https://www.example.com/live\", \"customCode\": \"live-link\"}"))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(delete("/api/urls/expired"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.deleted").value(1));
+
+        assertThat(repository.findByCode("gone-link")).isEmpty();
+        assertThat(repository.findByCode("live-link")).isPresent();
     }
 }

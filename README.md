@@ -60,6 +60,18 @@ curl -X DELETE http://localhost:8080/api/urls/aB3x9Qz
 
 Returns `204 No Content`; unknown codes return `404`.
 
+### Purge expired links
+
+```bash
+curl -X DELETE http://localhost:8080/api/urls/expired
+```
+
+Deletes every link past its expiry and returns how many were removed:
+
+```json
+{ "deleted": 3 }
+```
+
 ### Visit a short link
 
 ```bash

@@ -4,6 +4,7 @@ import java.net.URI;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -84,5 +85,11 @@ public class UrlController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable String code) {
         service.delete(code);
+    }
+
+    /** Deletes every expired link and reports how many were removed. */
+    @DeleteMapping("/api/urls/expired")
+    public Map<String, Long> purgeExpired() {
+        return Map.of("deleted", service.deleteExpired());
     }
 }
