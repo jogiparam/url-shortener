@@ -3,6 +3,7 @@ package com.paramjogi.urlshortener;
 import java.net.URI;
 import java.security.SecureRandom;
 import java.time.Instant;
+import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -88,6 +89,16 @@ public class UrlShortenerService {
             throw new IllegalArgumentException("Size must be between 1 and 100");
         }
         return repository.findAllByOrderByCreatedAtDescIdDesc(PageRequest.of(page, size));
+    }
+
+    /** Most-clicked links, highest first. Limit is capped at 100. */
+    @Transactional(readOnly = true)
+    public List<UrlMapping> topLinks(int limit) {
+        if (limit < 1 || limit > 100) {
+            throw new IllegalArgumentException("Limit must be between 1 and 100");
+        }
+        return repository.findAllByOrderByClickCountDescIdDesc(PageRequest.of(0, limit))
+                .getContent();
     }
 
     /** Deletes a mapping by code. */

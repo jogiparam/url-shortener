@@ -8,6 +8,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.context.annotation.Import;
 
+import java.util.List;
+
 @DataJpaTest
 @Import(UrlShortenerService.class)
 class UrlShortenerServiceTest {
@@ -180,5 +182,27 @@ class UrlShortenerServiceTest {
         service.shorten("https://www.example.com/");
 
         assertThat(service.deleteExpired()).isZero();
+    }
+
+    @Test
+    void topLinksReturnsMostClickedFirst() {
+        UrlMapping quiet = service.shorten("https://www.example.com/quiet");
+        UrlMapping popular = service.shorten("https://www.example.com/popular");
+        service.resolve(popular.getCode());
+        service.resolve(popular.getCode());
+        service.resolve(quiet.getCode());
+
+        List<UrlMapping> top = service.topLinks(10);
+
+        assertThat(top).extracting(UrlMapping::getCode)
+                .containsExactly(popular.getCode(), quiet.getCode());
+    }
+
+    @Test
+    void topLinksRejectsOutOfRangeLimit() {
+        assertThatThrownBy(() -> service.topLinks(0))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.topLinks(101))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 }

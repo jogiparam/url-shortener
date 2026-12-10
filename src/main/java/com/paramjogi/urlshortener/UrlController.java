@@ -3,6 +3,7 @@ package com.paramjogi.urlshortener;
 import java.net.URI;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -70,6 +71,12 @@ public class UrlController {
                 result.map(UrlStatsResponse::from).getContent(),
                 result.getNumber(), result.getSize(),
                 result.getTotalElements(), result.getTotalPages());
+    }
+
+    /** Most-clicked links, highest first. Query param: ?limit=10 (max 100). */
+    @GetMapping("/api/urls/top")
+    public List<UrlStatsResponse> topLinks(@RequestParam(defaultValue = "10") int limit) {
+        return service.topLinks(limit).stream().map(UrlStatsResponse::from).toList();
     }
 
     /** Delete a short link. Returns 204; unknown codes return 404. */

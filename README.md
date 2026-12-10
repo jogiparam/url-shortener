@@ -106,6 +106,16 @@ defaults to 20 and caps at 100; invalid values return `400`):
 }
 ```
 
+### Most-clicked links
+
+```bash
+curl "http://localhost:8080/api/urls/top?limit=10"
+```
+
+Returns the most-clicked links first as a plain JSON array of stats objects
+(the same shape as the stats endpoint). `limit` defaults to 10 and caps at
+100; invalid values return `400`.
+
 ## Run locally
 
 Prerequisites: a JDK 21 (e.g. Amazon Corretto 21) and Docker for Postgres.

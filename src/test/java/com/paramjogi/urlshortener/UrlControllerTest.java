@@ -207,4 +207,31 @@ class UrlControllerTest {
         mockMvc.perform(get("/api/urls/unknown1/stats"))
                 .andExpect(status().isNotFound());
     }
+
+    @Test
+    void topLinksReturnsMostClickedFirst() throws Exception {
+        mockMvc.perform(post("/api/urls")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"url\": \"https://www.example.com/quiet\", \"customCode\": \"top-quiet\"}"))
+                .andExpect(status().isCreated());
+        mockMvc.perform(post("/api/urls")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"url\": \"https://www.example.com/popular\", \"customCode\": \"top-busy\"}"))
+                .andExpect(status().isCreated());
+        mockMvc.perform(get("/top-busy")).andExpect(status().isFound());
+        mockMvc.perform(get("/top-busy")).andExpect(status().isFound());
+        mockMvc.perform(get("/top-quiet")).andExpect(status().isFound());
+
+        mockMvc.perform(get("/api/urls/top"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].code").value("top-busy"))
+                .andExpect(jsonPath("$[0].clickCount").value(2))
+                .andExpect(jsonPath("$[1].code").value("top-quiet"));
+    }
+
+    @Test
+    void topLinksRejectsOutOfRangeLimit() throws Exception {
+        mockMvc.perform(get("/api/urls/top?limit=0")).andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/urls/top?limit=101")).andExpect(status().isBadRequest());
+    }
 }
