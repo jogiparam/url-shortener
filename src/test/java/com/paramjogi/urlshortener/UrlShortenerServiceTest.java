@@ -258,4 +258,40 @@ class UrlShortenerServiceTest {
         assertThatThrownBy(() -> service.search("x", 0, 0))
                 .isInstanceOf(IllegalArgumentException.class);
     }
+
+    @Test
+    void updateExpirySetsNewExpiry() {
+        UrlMapping mapping = service.shorten("https://www.example.com/");
+
+        UrlMapping updated = service.updateExpiry(mapping.getCode(), 30);
+
+        assertThat(updated.getExpiresAt()).isNotNull();
+        assertThat(updated.getExpiresAt()).isAfter(java.time.Instant.now());
+    }
+
+    @Test
+    void updateExpiryClearsExpiryWhenNull() {
+        UrlMapping mapping = service.shorten("https://www.example.com/", null,
+                java.time.Instant.now().plusSeconds(3600));
+
+        UrlMapping updated = service.updateExpiry(mapping.getCode(), null);
+
+        assertThat(updated.getExpiresAt()).isNull();
+    }
+
+    @Test
+    void updateExpiryRejectsNonPositiveDays() {
+        UrlMapping mapping = service.shorten("https://www.example.com/");
+
+        assertThatThrownBy(() -> service.updateExpiry(mapping.getCode(), 0))
+                .isInstanceOf(InvalidUrlException.class);
+        assertThatThrownBy(() -> service.updateExpiry(mapping.getCode(), -5))
+                .isInstanceOf(InvalidUrlException.class);
+    }
+
+    @Test
+    void updateExpiryThrowsForUnknownCode() {
+        assertThatThrownBy(() -> service.updateExpiry("nope123", 30))
+                .isInstanceOf(UrlNotFoundException.class);
+    }
 }

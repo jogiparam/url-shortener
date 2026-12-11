@@ -52,6 +52,18 @@ curl -X POST http://localhost:8080/api/urls \
 - `expiresInDays` (optional): the link stops redirecting after that many
   days; expired links return `404`. Non-positive values return `400`.
 
+### Update a link's expiry
+
+```bash
+curl -X PATCH http://localhost:8080/api/urls/aB3x9Qz \
+  -H 'Content-Type: application/json' \
+  -d '{"expiresInDays": 30}'
+```
+
+Moves a link's expiry to 30 days from now and returns its stats.
+`expiresInDays: null` clears the expiry so the link never expires.
+Non-positive values return `400`, unknown codes `404`.
+
 ### Delete a short link
 
 ```bash

@@ -11,6 +11,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -98,6 +99,13 @@ public class UrlController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable String code) {
         service.delete(code);
+    }
+
+    /** Changes a link's expiry. Body: {"expiresInDays": 30}; null clears it so the link never expires. */
+    @PatchMapping("/api/urls/{code}")
+    public UrlStatsResponse updateExpiry(
+            @PathVariable String code, @RequestBody UpdateExpiryRequest request) {
+        return UrlStatsResponse.from(service.updateExpiry(code, request.expiresInDays()));
     }
 
     /** Deletes every expired link and reports how many were removed. */

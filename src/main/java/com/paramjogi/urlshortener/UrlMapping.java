@@ -79,6 +79,11 @@ public class UrlMapping {
         return expiresAt;
     }
 
+    /** Changes when the link stops redirecting. Null = never expires. */
+    public void setExpiresAt(Instant expiresAt) {
+        this.expiresAt = expiresAt;
+    }
+
     public boolean isExpired() {
         return expiresAt != null && Instant.now().isAfter(expiresAt);
     }

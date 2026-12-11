@@ -2,6 +2,7 @@ package com.paramjogi.urlshortener;
 
 import java.net.URI;
 import java.security.SecureRandom;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
@@ -143,6 +144,25 @@ public class UrlShortenerService {
     @Transactional
     public long deleteExpired() {
         return repository.deleteByExpiresAtBefore(Instant.now());
+    }
+
+    /**
+     * Changes a link's expiry. {@code expiresInDays} null clears the expiry
+     * so the link never expires; a value must be positive.
+     */
+    @Transactional
+    public UrlMapping updateExpiry(String code, Integer expiresInDays) {
+        UrlMapping mapping = repository.findByCode(code)
+                .orElseThrow(() -> new UrlNotFoundException(code));
+        Instant expiresAt = null;
+        if (expiresInDays != null) {
+            if (expiresInDays <= 0) {
+                throw new InvalidUrlException("Expiry must be in the future");
+            }
+            expiresAt = Instant.now().plus(Duration.ofDays(expiresInDays));
+        }
+        mapping.setExpiresAt(expiresAt);
+        return repository.save(mapping);
     }
 
     /**
