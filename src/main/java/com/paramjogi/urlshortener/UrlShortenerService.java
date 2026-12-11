@@ -113,6 +113,24 @@ public class UrlShortenerService {
                 .getContent();
     }
 
+    /** Searches links by code or original URL substring, newest first. Page is 0-based; size is capped at 100. */
+    @Transactional(readOnly = true)
+    public Page<UrlMapping> search(String query, int page, int size) {
+        if (query == null || query.isBlank()) {
+            throw new IllegalArgumentException("Search query must not be empty");
+        }
+        if (page < 0) {
+            throw new IllegalArgumentException("Page must be 0 or greater");
+        }
+        if (size < 1 || size > 100) {
+            throw new IllegalArgumentException("Size must be between 1 and 100");
+        }
+        String term = query.trim();
+        return repository
+                .findByCodeContainingIgnoreCaseOrOriginalUrlContainingIgnoreCaseOrderByCreatedAtDescIdDesc(
+                        term, term, PageRequest.of(page, size));
+    }
+
     /** Deletes a mapping by code. */
     @Transactional
     public void delete(String code) {

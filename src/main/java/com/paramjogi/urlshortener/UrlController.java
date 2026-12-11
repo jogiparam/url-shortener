@@ -80,6 +80,19 @@ public class UrlController {
         return service.topLinks(limit).stream().map(UrlStatsResponse::from).toList();
     }
 
+    /** Searches stored links by code or original URL substring, newest first. Query param: ?q=example&page=0&size=20. */
+    @GetMapping("/api/urls/search")
+    public UrlListResponse search(
+            @RequestParam String q,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        org.springframework.data.domain.Page<UrlMapping> result = service.search(q, page, size);
+        return new UrlListResponse(
+                result.map(UrlStatsResponse::from).getContent(),
+                result.getNumber(), result.getSize(),
+                result.getTotalElements(), result.getTotalPages());
+    }
+
     /** Delete a short link. Returns 204; unknown codes return 404. */
     @DeleteMapping("/api/urls/{code}")
     @ResponseStatus(HttpStatus.NO_CONTENT)

@@ -130,6 +130,16 @@ Returns the most-clicked links first as a plain JSON array of stats objects
 (the same shape as the stats endpoint). `limit` defaults to 10 and caps at
 100; invalid values return `400`.
 
+### Search short links
+
+```bash
+curl "http://localhost:8080/api/urls/search?q=example"
+```
+
+Returns links whose code or original URL contains the query
+(case-insensitive), newest first, in the same paginated shape as the list
+endpoint. An empty query returns `400`.
+
 ## Run locally
 
 Prerequisites: a JDK 21 (e.g. Amazon Corretto 21) and Docker for Postgres.

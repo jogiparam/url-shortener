@@ -252,6 +252,29 @@ class UrlControllerTest {
     }
 
     @Test
+    void searchReturnsMatchingLinks() throws Exception {
+        mockMvc.perform(post("/api/urls")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"url\": \"https://www.example.com/alpha\", \"customCode\": \"search-one\"}"))
+                .andExpect(status().isCreated());
+        mockMvc.perform(post("/api/urls")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"url\": \"https://www.example.com/beta\", \"customCode\": \"other-two\"}"))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(get("/api/urls/search?q=search"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.links.length()").value(1))
+                .andExpect(jsonPath("$.links[0].code").value("search-one"));
+    }
+
+    @Test
+    void searchRejectsBlankQuery() throws Exception {
+        mockMvc.perform(get("/api/urls/search?q=%20"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void purgeExpiredDeletesOnlyExpiredLinks() throws Exception {
         repository.save(new UrlMapping("gone-link",
                 "https://www.example.com/gone", Instant.now().minusSeconds(3600)));

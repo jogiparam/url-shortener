@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.Page;
 
 import java.util.List;
 
@@ -211,6 +212,50 @@ class UrlShortenerServiceTest {
         assertThatThrownBy(() -> service.topLinks(0))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> service.topLinks(101))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void searchFindsByCodeSubstring() {
+        service.shorten("https://www.example.com/alpha", "search-one");
+        service.shorten("https://www.example.com/beta", "other-two");
+
+        Page<UrlMapping> result = service.search("search", 0, 20);
+
+        assertThat(result.getContent()).extracting(UrlMapping::getCode)
+                .containsExactly("search-one");
+    }
+
+    @Test
+    void searchFindsByUrlSubstringCaseInsensitive() {
+        UrlMapping mapping = service.shorten("https://www.Example.com/Some/Path");
+
+        Page<UrlMapping> result = service.search("EXAMPLE", 0, 20);
+
+        assertThat(result.getContent()).extracting(UrlMapping::getCode)
+                .containsExactly(mapping.getCode());
+    }
+
+    @Test
+    void searchReturnsNewestFirst() {
+        service.shorten("https://www.example.com/one", "find-first");
+        service.shorten("https://www.example.com/two", "find-second");
+
+        Page<UrlMapping> result = service.search("find", 0, 20);
+
+        assertThat(result.getContent()).extracting(UrlMapping::getCode)
+                .containsExactly("find-second", "find-first");
+    }
+
+    @Test
+    void searchRejectsBlankQueryAndInvalidPagination() {
+        assertThatThrownBy(() -> service.search("  ", 0, 20))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.search(null, 0, 20))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.search("x", -1, 20))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.search("x", 0, 0))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 }

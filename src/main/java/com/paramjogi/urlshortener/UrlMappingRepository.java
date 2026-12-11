@@ -18,6 +18,10 @@ public interface UrlMappingRepository extends JpaRepository<UrlMapping, Long> {
     /** Most-clicked links first; id breaks ties when two links share a click count. */
     Page<UrlMapping> findAllByOrderByClickCountDescIdDesc(Pageable pageable);
 
+    /** Links whose code or original URL contains the query (case-insensitive), newest first. */
+    Page<UrlMapping> findByCodeContainingIgnoreCaseOrOriginalUrlContainingIgnoreCaseOrderByCreatedAtDescIdDesc(
+            String code, String originalUrl, Pageable pageable);
+
     /** Removes links that expired before the given time; returns how many were removed. */
     long deleteByExpiresAtBefore(Instant instant);
 }
