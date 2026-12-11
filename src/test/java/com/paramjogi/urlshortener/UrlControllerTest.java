@@ -320,6 +320,29 @@ class UrlControllerTest {
     }
 
     @Test
+    void deactivateStopsRedirects() throws Exception {
+        String body = mockMvc.perform(post("/api/urls")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"url\": \"https://www.example.com/\"}"))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        String code = objectMapper.readTree(body).get("code").asText();
+
+        mockMvc.perform(post("/api/urls/" + code + "/deactivate"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.expiresAt").exists());
+
+        mockMvc.perform(get("/" + code))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void deactivateUnknownCodeReturns404() throws Exception {
+        mockMvc.perform(post("/api/urls/unknown1/deactivate"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
     void purgeExpiredDeletesOnlyExpiredLinks() throws Exception {
         repository.save(new UrlMapping("gone-link",
                 "https://www.example.com/gone", Instant.now().minusSeconds(3600)));

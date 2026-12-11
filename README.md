@@ -64,6 +64,16 @@ Moves a link's expiry to 30 days from now and returns its stats.
 `expiresInDays: null` clears the expiry so the link never expires.
 Non-positive values return `400`, unknown codes `404`.
 
+### Deactivate a link
+
+```bash
+curl -X POST http://localhost:8080/api/urls/aB3x9Qz/deactivate
+```
+
+Stops a link redirecting immediately and returns its stats. Unknown codes
+return `404`. Deactivated links are removed by the nightly expired-link
+cleanup.
+
 ### Delete a short link
 
 ```bash

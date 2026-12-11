@@ -108,6 +108,12 @@ public class UrlController {
         return UrlStatsResponse.from(service.updateExpiry(code, request.expiresInDays()));
     }
 
+    /** Deactivates a link immediately — it stops redirecting from now on. */
+    @PostMapping("/api/urls/{code}/deactivate")
+    public UrlStatsResponse deactivate(@PathVariable String code) {
+        return UrlStatsResponse.from(service.deactivate(code));
+    }
+
     /** Deletes every expired link and reports how many were removed. */
     @DeleteMapping("/api/urls/expired")
     public Map<String, Long> purgeExpired() {

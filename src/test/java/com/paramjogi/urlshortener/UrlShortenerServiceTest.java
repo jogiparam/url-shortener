@@ -294,4 +294,22 @@ class UrlShortenerServiceTest {
         assertThatThrownBy(() -> service.updateExpiry("nope123", 30))
                 .isInstanceOf(UrlNotFoundException.class);
     }
+
+    @Test
+    void deactivateStopsRedirects() {
+        UrlMapping mapping = service.shorten("https://www.example.com/");
+        service.resolve(mapping.getCode());
+
+        UrlMapping deactivated = service.deactivate(mapping.getCode());
+
+        assertThat(deactivated.getExpiresAt()).isNotNull();
+        assertThatThrownBy(() -> service.resolve(mapping.getCode()))
+                .isInstanceOf(UrlNotFoundException.class);
+    }
+
+    @Test
+    void deactivateThrowsForUnknownCode() {
+        assertThatThrownBy(() -> service.deactivate("nope123"))
+                .isInstanceOf(UrlNotFoundException.class);
+    }
 }

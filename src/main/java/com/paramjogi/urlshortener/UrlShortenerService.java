@@ -166,6 +166,19 @@ public class UrlShortenerService {
     }
 
     /**
+     * Deactivates a link immediately: it stops redirecting from now on.
+     * Returns the updated mapping.
+     */
+    @Transactional
+    public UrlMapping deactivate(String code) {
+        UrlMapping mapping = repository.findByCode(code)
+                .orElseThrow(() -> new UrlNotFoundException(code));
+        // A second in the past, so resolve() treats it as expired right away.
+        mapping.setExpiresAt(Instant.now().minusSeconds(1));
+        return repository.save(mapping);
+    }
+
+    /**
      * Rejects URLs that point back at this service — shortening one of our
      * own short links would redirect in a loop.
      */
